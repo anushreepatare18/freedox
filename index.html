@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FREEDOX — Free the Spider (Stack DFS & Backtracking)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== HOME SCREEN ==================== -->
+    <section id="home-screen" class="screen active">
+      <header class="home-header">
+        <div class="title-pill big-title">
+          <span class="spider-mini" aria-hidden="true">🕷️</span>
+          FREEDOX
+          <span class="subtitle-chip">Free the Spider</span>
+        </div>
+        <p class="home-tagline">
+          Stack-Based Depth-First Search (DFS) &amp; Backtracking Visualizer
+        </p>
+      </header>
+
+      <div class="home-grid">
+        <!-- Story & Rules Card -->
+        <div class="card story-card">
+          <div class="card-badge">THE STORY</div>
+          <h2>Help Freedox Escape the Maze!</h2>
+          <p class="story-text">
+            A curious spider is trapped at entrance <span class="badge-a">A</span> of a square maze.
+            The only way to freedom is exit <span class="badge-b">B</span>.
+            Every cell entered is <strong>PUSHED</strong> onto a <strong>Linked-List Stack</strong>.
+            If Freedox hits a dead end, that cell is <strong>POPPED</strong> (marked in red) and the spider backtracks to explore another path!
+          </p>
+
+          <div class="rules-list">
+            <div class="rule-item"><span class="rule-num">1</span> Place spider at <strong>A</strong> and <strong>PUSH</strong> onto stack.</div>
+            <div class="rule-item"><span class="rule-num">2</span> Peek <strong>TOP</strong>; move to an unvisited neighbor &amp; <strong>PUSH</strong>.</div>
+            <div class="rule-item"><span class="rule-num">3</span> Dead end? <strong>POP</strong> cell (red) &amp; backtrack to previous cell.</div>
+            <div class="rule-item"><span class="rule-num">4</span> Reach <strong>B</strong> — remaining stack is the winning path!</div>
+          </div>
+
+          <div class="quick-actions">
+            <button id="btn-quick-play" class="btn btn-primary btn-lg">
+              ▶ Play Classic Maze (5×5)
+            </button>
+            <button id="btn-quick-random" class="btn btn-secondary btn-lg">
+              🎲 Random 6×6 Maze
+            </button>
+          </div>
+        </div>
+
+        <!-- Menu-Driven Maze CRUD Panel -->
+        <div class="card crud-card">
+          <div class="card-badge orange">MAZE MANAGER (CRUD)</div>
+          <h2>Select, Create, or Edit Mazes</h2>
+
+          <!-- Create Maze Form -->
+          <form id="create-maze-form" class="create-form">
+            <input
+              type="text"
+              id="new-maze-name"
+              placeholder="New maze name (e.g. Spider Den)"
+              maxlength="28"
+              required
+            />
+            <select id="new-maze-size" title="Grid Size">
+              <option value="4">4 × 4</option>
+              <option value="5" selected>5 × 5</option>
+              <option value="6">6 × 6</option>
+              <option value="7">7 × 7</option>
+              <option value="8">8 × 8</option>
+            </select>
+            <select id="new-maze-type" title="Generation Type">
+              <option value="random" selected>Random Solvable</option>
+              <option value="empty">Empty (Draw Walls)</option>
+            </select>
+            <button type="submit" class="btn btn-green">+ Create</button>
+          </form>
+
+          <div id="crud-feedback" class="crud-feedback" role="status" aria-live="polite"></div>
+
+          <!-- Maze List (Read / Update / Delete) -->
+          <div id="maze-list" class="maze-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME SCREEN ==================== -->
+    <section id="game-screen" class="screen">
+      <!-- Top Navigation Bar -->
+      <header class="game-topbar">
+        <button id="btn-home" class="btn btn-pill-white">
+          ← HOME SCREEN
+        </button>
+
+        <div class="title-pill game-title">
+          FREEDOX
+          <span id="current-maze-name" class="maze-name-tag">Classic Freedox (5×5)</span>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="mode-switch" role="group" aria-label="Game Mode">
+            <button class="mode-btn active" data-mode="auto" title="Watch DFS & Backtracking automatically or step-by-step">Auto DFS</button>
+            <button class="mode-btn" data-mode="manual" title="Manually PUSH neighbors and POP dead ends">Manual</button>
+            <button class="mode-btn" data-mode="edit" title="Edit walls, Start A, and Exit B (CRUD)">Edit Maze</button>
+          </div>
+          <button id="btn-new-random" class="btn btn-pill-white" title="Generate a new random maze">🎲 New</button>
+          <button id="btn-reset" class="btn btn-pill-white" title="Reset spider to A">↺ Reset</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace: Maze Board + Stack Panel -->
+      <main class="game-main">
+        <!-- Left: Wooden Framed Maze Board -->
+        <div class="maze-panel">
+          <!-- Edit Toolbar (Visible in Edit Mode) -->
+          <div id="edit-toolbar" class="edit-toolbar hidden">
+            <span class="edit-label">Edit Mode:</span>
+            <button class="edit-tool active" data-tool="wall">🧱 Toggle Wall (Click Edges)</button>
+            <button class="edit-tool" data-tool="start">🔴 Move Start A</button>
+            <button class="edit-tool" data-tool="exit">🟢 Move Exit B</button>
+            <button id="btn-clear-walls" class="btn btn-sm btn-red">Clear Walls</button>
+            <button id="btn-save-maze" class="btn btn-sm btn-green">💾 Save Changes</button>
+          </div>
+
+          <div class="wood-frame">
+            <div id="maze-board-wrap" class="maze-board-wrap">
+              <div id="maze-grid" class="maze-grid" role="grid" aria-label="Freedox Maze"></div>
+              <!-- SVG overlay for dashed path line -->
+              <svg id="path-svg" class="path-svg" preserveAspectRatio="none"></svg>
+              <!-- Animated Spider Layer -->
+              <div id="spider-actor" class="spider-actor" aria-label="Freedox Spider">
+                <svg viewBox="0 0 64 64" class="spider-svg">
+                  <!-- Legs Left -->
+                  <path class="leg leg-l1" d="M22 26 Q10 18 6 10" />
+                  <path class="leg leg-l2" d="M20 31 Q8 28 4 24" />
+                  <path class="leg leg-l3" d="M20 36 Q8 38 4 42" />
+                  <path class="leg leg-l4" d="M22 41 Q12 48 8 56" />
+                  <!-- Legs Right -->
+                  <path class="leg leg-r1" d="M42 26 Q54 18 58 10" />
+                  <path class="leg leg-r2" d="M44 31 Q56 28 60 24" />
+                  <path class="leg leg-r3" d="M44 36 Q56 38 60 42" />
+                  <path class="leg leg-r4" d="M42 41 Q52 48 56 56" />
+                  <!-- Abdomen & Head -->
+                  <ellipse cx="32" cy="39" rx="13" ry="12" fill="#1e2238" stroke="#0d1021" stroke-width="2.5" />
+                  <circle cx="32" cy="24" r="9.5" fill="#282d4a" stroke="#0d1021" stroke-width="2.5" />
+                  <!-- Eyes -->
+                  <circle cx="28.5" cy="22.5" r="3" fill="#ffffff" />
+                  <circle cx="35.5" cy="22.5" r="3" fill="#ffffff" />
+                  <circle cx="29" cy="22.5" r="1.5" fill="#0d1021" />
+                  <circle cx="36" cy="22.5" r="1.5" fill="#0d1021" />
+                  <!-- Cute smile -->
+                  <path d="M28.5 27.5 Q32 30.5 35.5 27.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend & Speed Bar -->
+          <div class="board-footer">
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-a"></span> Start A</span>
+              <span class="legend-item"><span class="dot dot-b"></span> Exit B</span>
+              <span class="legend-item"><span class="dot dot-path"></span> Stack Path</span>
+              <span class="legend-item"><span class="dot dot-popped"></span> Popped Dead End</span>
+            </div>
+            <div class="speed-control">
+              <label for="speed-slider">Speed:</label>
+              <input type="range" id="speed-slider" min="80" max="900" step="20" value="380" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Stack & Controls Panel -->
+        <aside class="stack-panel">
+          <div class="stack-header-pill">STACK (LINKED LIST)</div>
+
+          <!-- Live Action Status Banner (matches screenshot red/green banner) -->
+          <div id="stack-status-banner" class="status-banner info">
+            START: PUSH A (0,0)
+          </div>
+
+          <!-- Visual Vertical Stack -->
+          <div class="stack-visual-container">
+            <div id="stack-items" class="stack-items"></div>
+            <div id="stack-empty-msg" class="stack-empty hidden">Stack is empty</div>
+          </div>
+
+          <!-- Action Buttons: PUSH / POP / AUTO -->
+          <div class="stack-controls">
+            <button id="btn-push" class="btn-3d btn-push" title="Step forward / Push next valid cell">
+              PUSH
+            </button>
+            <button id="btn-pop" class="btn-3d btn-pop" title="Backtrack / Pop top cell">
+              POP
+            </button>
+          </div>
+
+          <div class="playback-controls">
+            <button id="btn-autoplay" class="btn btn-primary btn-block">
+              ▶ Auto-Solve (DFS)
+            </button>
+          </div>
+
+          <!-- Live Stats -->
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-val" id="stat-moves">0</span>
+              <span class="stat-lbl">Moves</span>
+            </div>
+            <div class="stat-box red">
+              <span class="stat-val" id="stat-popped">0</span>
+              <span class="stat-lbl">Dead Ends</span>
+            </div>
+            <div class="stat-box gold">
+              <span class="stat-val" id="stat-size">1</span>
+              <span class="stat-lbl">Stack Size</span>
+            </div>
+          </div>
+
+          <!-- Operation Log -->
+          <div class="log-section">
+            <div class="log-header">
+              <span>Operation Log</span>
+              <span class="log-sub">LIFO Trace</span>
+            </div>
+            <ul id="operation-log" class="operation-log"></ul>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== WIN MODAL ==================== -->
+    <div id="win-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="modal-card">
+        <div class="win-trophy">🕸️⭐🎉</div>
+        <h2 id="win-title">FREEDOX IS FREE!</h2>
+        <p class="win-subtitle">The spider escaped from A to B using Stack DFS &amp; Backtracking.</p>
+
+        <div class="win-stats">
+          <div class="win-stat">
+            <strong id="win-moves">0</strong>
+            <span>Total Moves</span>
+          </div>
+          <div class="win-stat">
+            <strong id="win-popped">0</strong>
+            <span>Dead Ends Popped</span>
+          </div>
+          <div class="win-stat">
+            <strong id="win-path-len">0</strong>
+            <span>Final Path Length</span>
+          </div>
+        </div>
+
+        <div class="win-path-box">
+          <div class="win-path-label">Final Path (Remaining Stack A → B):</div>
+          <div id="win-path-text" class="win-path-text"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-win-replay" class="btn btn-primary">↺ Replay Maze</button>
+          <button id="btn-win-random" class="btn btn-secondary">🎲 Next Random Maze</button>
+          <button id="btn-win-home" class="btn btn-pill-white">Home Screen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="stack.js"></script>
+  <script src="maze.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
