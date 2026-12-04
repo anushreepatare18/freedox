@@ -337,6 +337,45 @@ StepResult stepSolver(Maze *m, Stack *s) {
     return res;
 }
 
+StepResult manualPopStep(Maze *m, Stack *s) {
+    StepResult res;
+    memset(&res, 0, sizeof(res));
+
+    CellCoord poppedCell;
+    if (!pop(s, &poppedCell)) {
+        res.status = STEP_NO_PATH;
+        res.spiderPos = m->spider;
+        snprintf(res.message, sizeof(res.message), "POP failed: Stack is empty!");
+        return res;
+    }
+
+    m->popped[poppedCell.row][poppedCell.col] = true;
+    m->deadEnds++;
+    m->moves++;
+    m->finished = false;
+    m->solved = false;
+
+    CellCoord newTop;
+    if (peek(s, &newTop)) {
+        m->spider = newTop;
+        res.status = STEP_POPPED;
+        res.affected = poppedCell;
+        res.spiderPos = newTop;
+        snprintf(res.message, sizeof(res.message),
+                 "POP (%d,%d): dead end -> Backtrack to (%d,%d)",
+                 poppedCell.row, poppedCell.col, newTop.row, newTop.col);
+    } else {
+        m->initialized = false;
+        m->spider = m->start;
+        res.status = STEP_POPPED;
+        res.affected = poppedCell;
+        res.spiderPos = m->start;
+        snprintf(res.message, sizeof(res.message),
+                 "POP (%d,%d): Stack is now empty", poppedCell.row, poppedCell.col);
+    }
+    return res;
+}
+
 StepResult solveAll(Maze *m, Stack *s, int maxSteps) {
     StepResult last;
     if (!m->initialized) {

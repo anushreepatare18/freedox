@@ -157,6 +157,8 @@ static void handleRequest(SOCKET client, const char *req) {
                      "PUSH A (%d,%d): Spider at entrance", gMaze.start.row, gMaze.start.col);
         } else if (strcmp(fullPath, "/api/step") == 0) {
             gLastStep = stepSolver(&gMaze, &gStack);
+        } else if (strcmp(fullPath, "/api/pop") == 0) {
+            gLastStep = manualPopStep(&gMaze, &gStack);
         } else if (strcmp(fullPath, "/api/reset") == 0) {
             resetMazeRun(&gMaze, &gStack);
             memset(&gLastStep, 0, sizeof(gLastStep));

@@ -65,6 +65,7 @@ void clearAllWalls(Maze *m);
 /* DFS + Backtracking Solver */
 void initSolver(Maze *m, Stack *s);
 StepResult stepSolver(Maze *m, Stack *s);
+StepResult manualPopStep(Maze *m, Stack *s);
 StepResult solveAll(Maze *m, Stack *s, int maxSteps);
 
 #endif /* MAZE_H */

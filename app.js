@@ -190,6 +190,31 @@ const LocalEngine = {
     return this.snapshot();
   },
 
+  popManual() {
+    if (this.stack.length === 0) {
+      this.lastStatus = 4;
+      this.lastMessage = "POP failed: Stack is empty!";
+      return this.snapshot();
+    }
+    const popped = this.stack.pop();
+    this.popped[popped[0]][popped[1]] = true;
+    this.deadEnds++;
+    this.moves++;
+    this.finished = false;
+    this.solved = false;
+    if (this.stack.length > 0) {
+      this.spider = [...this.stack[this.stack.length - 1]];
+      this.lastStatus = 2;
+      this.lastMessage = `POP (${popped[0]},${popped[1]}): dead end -> Backtrack to (${this.spider[0]},${this.spider[1]})`;
+    } else {
+      this.initialized = false;
+      this.spider = [...this.start];
+      this.lastStatus = 2;
+      this.lastMessage = `POP (${popped[0]},${popped[1]}): Stack is now empty`;
+    }
+    return this.snapshot();
+  },
+
   snapshot() {
     return {
       size: this.size,
@@ -234,6 +259,7 @@ async function apiCall(endpoint) {
   if (path === "/api/generate") LocalEngine.generate(parseInt(params.get("size") || "6", 10));
   else if (path === "/api/preset") LocalEngine.loadPreset();
   else if (path === "/api/step") LocalEngine.step();
+  else if (path === "/api/pop") LocalEngine.popManual();
   else if (path === "/api/reset") LocalEngine.resetRun();
   else if (path === "/api/wall") {
     const r = +params.get("r"), c = +params.get("c"), dir = +params.get("dir");
@@ -575,7 +601,7 @@ document.getElementById("btnReset").addEventListener("click", async () => {
 document.getElementById("btnVisualPop").addEventListener("click", async () => {
   stopAutoPlay();
   modalShownForFinish = false;
-  await apiCall("/api/reset");
+  await apiCall("/api/pop");
   renderAll();
 });
 
